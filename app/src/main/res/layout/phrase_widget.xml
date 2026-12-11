@@ -1,0 +1,8 @@
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/phrase_text" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:paddingHorizontal="10dp" android:paddingVertical="5dp" android:gravity="center_vertical|start"
+    android:background="@android:color/transparent" android:textColor="#fff9ec"
+    android:shadowColor="#99000000" android:shadowRadius="2" android:shadowDy="1"
+    android:text="Take your time.&#10;Vá com calma." android:textSize="17sp"
+    android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12sp"
+    android:autoSizeMaxTextSize="19sp" android:autoSizeStepGranularity="1sp" android:ellipsize="end"/>

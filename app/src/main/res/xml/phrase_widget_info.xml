@@ -1,0 +1,5 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp" android:minHeight="80dp" android:minResizeWidth="100dp" android:minResizeHeight="48dp"
+    android:targetCellWidth="3" android:targetCellHeight="2" android:initialLayout="@layout/phrase_widget"
+    android:initialKeyguardLayout="@layout/phrase_widget" android:previewLayout="@layout/phrase_widget"
+    android:resizeMode="horizontal|vertical" android:updatePeriodMillis="0" android:widgetCategory="home_screen|keyguard"/>

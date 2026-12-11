@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 174" preserveAspectRatio="xMidYMax slice">
+  <defs>
+    <linearGradient id="ridge" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#bbb3bc"/><stop offset="1" stop-color="#656c84"/></linearGradient>
+    <linearGradient id="stone" x2=".8" y2="1"><stop stop-color="#514962"/><stop offset="1" stop-color="#242b44"/></linearGradient>
+    <linearGradient id="bank" x2="0" y2="1"><stop stop-color="#394052"/><stop offset="1" stop-color="#19273a"/></linearGradient>
+    <g id="pine"><path d="M0 0l-4 13 3-2-6 13 5-2-8 13 8-3-9 14 10-3v5h2v-5l9 3-8-14 7 3-7-13 5 2-6-13 3 2Z" fill="#243343"/><path d="M0 4l-2 10 2-2-4 12 4-3-5 12 5-3" fill="#99a9ab" opacity=".55"/></g>
+    <g id="lancet" fill="#ffd59a"><path d="M0 7V2L2 0l2 2v5Z"/><path d="M1 7V3" stroke="#f39848"/></g>
+    <g id="spark" fill="#fce3ad"><path d="M0-4l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/></g>
+  </defs>
+  <path fill="url(#ridge)" opacity=".42" d="M0 103 57 74 76 79 120 50 146 71 174 58 200 73 249 41 274 64 301 51 348 79 392 42 423 64 460 36 504 62 538 35 557 46 596 25 640 51V174H0Z"/>
+  <path fill="#f6ece0" opacity=".46" d="m95 70 25-20 18 15-16-8 2 7-6-5Zm128-11 26-18 16 15-16-8-5 5-2-2Zm294-12 21-12 13 9-14-4Zm55-7 24-15 22 16-19-8-6 5 1-4Z"/>
+  <path fill="#626680" opacity=".75" d="M0 95q65-28 122 5 38 13 91-2 69-35 124-12 37 14 100 5 97-31 203-19v69H0Z"/>
+  <g fill="url(#stone)" stroke="#252b41" stroke-width="1.3" stroke-linejoin="round">
+    <path d="M293 108V76h15v32m-19-32 12-25 12 25Z"/>
+    <path d="M313 103V65h22v44m-26-44 15-30 15 30Z"/>
+    <path d="M331 110V79h34v30m-37-30 13-13h16l11 13Z"/>
+    <path d="M358 106V48h22v59m-26-59 15-36 15 36Z"/>
+    <path d="M377 107V68l6 4 6-4 5 4 6-4v41Z"/>
+    <path d="M398 110V60h18v51m-23-51 14-28 14 28Z"/>
+    <path d="M413 111V83h35v30m-38-30 15-17h15l10 17Z"/>
+    <path d="M444 111V74h13v37m-17-37 11-20 9 20Z"/>
+  </g>
+  <g fill="none" stroke="#ccb98f" stroke-width="1" opacity=".76"><path d="m354 48 15-36-8 34m32 14 14-28-7 26m-91 7 15-30-7 28m-28 13 12-25-7 23m44 4 8-10m69 14 11-13M359 51h19m-64 17h20m66-5h15"/></g>
+  <path d="M369 13V3l11 2-10 3m37 24v-9l8 2-7 2" fill="#cba77a" stroke="#cba77a" stroke-width="1"/>
+  <g><use href="#lancet" x="363" y="58"/><use href="#lancet" x="371" y="58"/><use href="#lancet" x="365" y="76"/><use href="#lancet" x="319" y="73"/><use href="#lancet" x="327" y="73"/><use href="#lancet" x="338" y="86"/><use href="#lancet" x="348" y="86"/><use href="#lancet" x="404" y="69"/><use href="#lancet" x="423" y="89"/><use href="#lancet" x="434" y="89"/><use href="#lancet" x="448" y="81"/><use href="#lancet" x="298" y="83"/></g>
+  <path fill="#3f4558" d="M203 129q33-5 60-18t72-11q48-4 93 0 36-1 78 24l14 14Z"/>
+  <path d="M167 126q57-5 122-27v8q-12 3-13 20l-4 1q2-15-5-15-9 2-10 18h-4q0-15-7-13-8 1-10 17l-4 1q0-13-6-13-9 2-10 15h-4q0-10-7-10-9 2-9 11h-4q0-9-6-8-7 1-9 10l-9 1Z" fill="#323a4c" stroke="#807889"/>
+  <path d="M0 116q92 12 133 21 61 8 132-4 89-13 155-11 116-3 220-21v73H0Z" fill="#465769"/>
+  <path d="M100 147q86-7 174-8m-45 9 151-8m-40 12 94-7m-81 13 44-4m-62 9 35-3" fill="none" stroke="#bcb4ac" stroke-width="1.4" opacity=".66"/>
+  <path d="M0 95q33 4 69 21t93 20q-15 6-43 6 7 8 57 10-42 11-92 8l-84 3Zm640-17q-59 12-93 34-23 17-60 19 19 8 46 9-12 9-52 12 46 11 159 4Z" fill="url(#bank)"/>
+  <g><use href="#pine" transform="translate(11 41) scale(1.8)"/><use href="#pine" transform="translate(36 73) scale(1.1)"/><use href="#pine" transform="translate(57 78) scale(1.1)"/><use href="#pine" transform="translate(81 99) scale(.7)"/><use href="#pine" transform="translate(103 109) scale(.52)"/><use href="#pine" transform="translate(514 102) scale(.61)"/><use href="#pine" transform="translate(539 82) scale(.94)"/><use href="#pine" transform="translate(562 74) scale(1.05)"/><use href="#pine" transform="translate(585 52) scale(1.55)"/><use href="#pine" transform="translate(622 30) scale(2.1)"/></g>
+  <g opacity=".8"><use href="#spark" x="82" y="44"/><use href="#spark" x="284" y="25"/><use href="#spark" x="474" y="21"/><use href="#spark" x="191" y="49"/></g>
+</svg>

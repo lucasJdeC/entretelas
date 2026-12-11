@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 95">
+<defs><radialGradient id="seat"><stop stop-color="#a8bdab"/><stop offset="1" stop-color="#506e63"/></radialGradient><linearGradient id="rim" x2=".2" y2="1"><stop stop-color="#dcdfc7"/><stop offset=".5" stop-color="#97aa96"/><stop offset="1" stop-color="#627768"/></linearGradient></defs>
+<ellipse cx="121" cy="78" rx="105" ry="12" fill="#462f24" opacity=".22"/><path d="M9 48C11 22 56 8 120 8s111 12 111 40l-3 13c-10 31-200 35-216 1Z" fill="url(#rim)"/><ellipse cx="120" cy="44" rx="92" ry="26" fill="url(#seat)"/><ellipse cx="120" cy="44" rx="80" ry="18" fill="none" stroke="#c7d0bb" stroke-opacity=".5" stroke-dasharray="3 3"/><path d="M15 57c18 31 193 34 210-2" fill="none" stroke="#d9dec7" stroke-dasharray="3 3"/>
+</svg>
