@@ -188,9 +188,9 @@ function openWidgetSelection(raw){
 function tappedPhrasePage(){
     const {en,pt,unit}=tappedPhrase;
     const saved=savedWidgetPhrases().some(row=>row.en===en && row.pt===pt);
-    return '<h1>Frase do widget</h1><section class="card">'+(unit?'<small>Unidade '+unit+'</small>':'')+
-        '<h2>'+escapeText(en)+'</h2><p>'+escapeText(pt)+'</p>'+
-        (saved?btn('Ver na Biblioteca','savedPhrases'):btn('Guardar para revisar','saveTappedPhrase'))+'</section>';
+    return '<h1>Frase do widget</h1><section class="journey-card widget-arrival"><small>Widget de frases'+(unit?' · Unidade '+unit:'')+'</small><h2 lang="en">'+escapeText(en)+'</h2><p>'+escapeText(pt)+'</p>'+
+        (saved?'<p role="status">✓ Guardada em Biblioteca › Frases do widget</p>'+btn('Voltar à tela inicial do celular','leaveWidget')+btn('Ver frases guardadas','savedPhrases','secondary'):
+        btn('Guardar na Biblioteca','saveTappedPhrase')+btn('Voltar à tela inicial do celular','leaveWidget','secondary'))+'</section>';
 }
 function saveTappedPhrase(){
     if(!tappedPhrase)return;
@@ -201,7 +201,7 @@ function saveTappedPhrase(){
     rows.unshift({en,pt,unit:unit||prior?.unit||0});
     put('savedWidgetPhrases',rows);
     widgetNotice=prior?'Esta frase já estava na sua Biblioteca.':'Frase guardada na Biblioteca.';
-    page='savedPhrases';
+    page='widgetPhrase';
 }
 function savedPhrasesPage(){
     const rows=savedWidgetPhrases();

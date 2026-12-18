@@ -86,6 +86,7 @@ function extraPreview(w){
     let action='';
     if(owned&&key==='pet')action=btn('Visitar o refúgio','space:tab:roost');
     else if(owned&&key==='winter')action=btn('Escolher em Aparência','themes');
+    else if(owned&&g.place)action=btn('Experimentar no cenário','space:placeTry:'+key);
     else if(owned&&!renew)action=g.type?btn('Usar no companheiro','space:equip:'+key):btn('Abrir ambiente','space:scene:'+(g.scene|| (newScenes.includes(key)?key:scene)));
     else if(!canBuy(w,g))action='<p>Resgate primeiro '+(g.type?'o Shih Tzu':scenes[g.scene])+'.</p>';
     else action=w.balance>=price?btn('Confirmar · '+price+' pts','space:confirm'):'<p>Faltam '+(price-w.balance)+' pts.</p>';
@@ -121,15 +122,58 @@ const drinks={coffee:['Café','Coffee','☕'],tea:['Chá','Tea','🍵'],chocolat
 const goals=goods;
 const landmarks=[['lake','Lago'],['tower','Torre'],['mountain','Montanha']];
 let flight=null,roostPose='stand';
+let lakeTrip=null;
 function roostArt(pose){
     return '<div class="roost-art"><img class="hippogriff '+pose+'" src="hippo_'+pose+'.png" alt="Hipogrifo no Refúgio das Nuvens"></div>';
+}
+const towerTargets={left:'A · Janela esquerda',right:'B · Janela direita',bell:'C · Sino'};
+const postcards={
+    lake:{name:'Lago',image:'lake_landed.jpg',caption:'We landed by the lake.'},
+    tower:{name:'Torre',image:'tower_postal.jpg',caption:'We landed at the tower.'}
+};
+function postcardHTML(place){
+    const card=postcards[place];
+    return '<figure class="lake-postcard"><img src="'+card.image+'" alt="Hipogrifo no destino '+card.name+'"><figcaption><small>Refúgio das Nuvens · '+card.name+'</small><p lang="en">'+card.caption+'</p></figcaption></figure>'+btn('Ver galeria','space:gallery:list');
+}
+function galleryHTML(care){
+    return '<div class="postal-grid">'+Object.entries(postcards).map(([id,card])=>{
+        if(!care[id+'Postcard'])return '<div class="postal-empty">'+card.name+'<small>Complete o voo para guardar.</small></div>';
+        return '<button class="postal-thumb" data-act="space:gallery:'+id+'"><img src="'+card.image+'" alt=""><strong>'+card.name+'</strong></button>';
+    }).join('')+'</div>';
+}
+function towerHTML(trip){
+    const bell=trip.target==='bell',done=trip.stage==='towerArrived';
+    const controls=Object.entries(towerTargets);
+    return '<div class="tower-scene"><img src="tower_scene.jpg" alt="Hipogrifo no parapeito ao lado de duas janelas e um sino">'+
+        (done?'<img src="tower_scene.jpg" alt="" class="tower-motion '+trip.target+'"><span class="tower-hit found '+trip.target+'"></span>':controls.map(([id,name])=>'<button class="tower-hit '+id+'" aria-label="'+name+'" data-act="space:tower:'+id+'"></button>').join(''))+'</div>'+
+        (done?'<h2>'+ (bell?'Você encontrou o sino!':'Você encontrou a janela iluminada!')+'</h2><p>'+ (trip.first?'O postal da Torre foi guardado.':'O postal da Torre está na sua galeria.')+'</p>'+btn('Ver postal da Torre','space:gallery:tower'):
+        '<h2 lang="en">'+(bell?'Find the bell.':'Find the window with the light on.')+'</h2>'+
+        (trip.help?'<p>'+(bell?'Encontre o sino.':'Encontre a janela que está iluminada.')+'</p>':btn('Ver tradução','space:tower:help','link'))+
+        '<div class="tower-options">'+controls.map(([id,name])=>btn(name,'space:tower:'+id,'secondary')).join('')+'</div>');
 }
 function roostHTML(w){
     if(!w.items.includes('pet'))return '';
     const care=w.hippogriff||{visits:0,flights:0};
+    if(lakeTrip){
+        if(['tower','towerArrived'].includes(lakeTrip.stage))return towerHTML(lakeTrip);
+        if(lakeTrip.stage==='gallery')return galleryHTML(care);
+        if(lakeTrip.stage==='towerPostal')return postcardHTML('tower');
+        if(lakeTrip.stage==='approach'){
+            const target=(id,name)=>'<button class="lake-target '+id+'" aria-label="'+name+'" data-act="space:lake:'+id+'"></button>';
+            return '<div class="lake-map"><img src="lake_approach.jpg" alt="Lago com juncos à esquerda e um cais à direita">'+target('reeds','Juncos')+target('dock','Cais')+'</div><h2 lang="en">Land by the dock.</h2>'+
+                (lakeTrip.help?'<p>Pouse junto ao cais.</p>':btn('Ver tradução','space:lake:help','link'))+
+                '<div class="scene-actions">'+btn('Cais','space:lake:dock')+btn('Juncos','space:lake:reeds','secondary')+'</div>';
+        }
+        if(lakeTrip.stage==='landing')return '<canvas id="lakeLanding" class="lake-film" width="800" height="1000" aria-label="O hipogrifo freia com as asas e pousa no cais"></canvas>'+btn('Concluir sem animação','space:lake:finish','link');
+        if(lakeTrip.stage==='arrived')return '<img class="lake-film" src="lake_landed.jpg" alt="Hipogrifo de asas recolhidas no cais"><h2>Vocês pousaram no cais.</h2>'+
+            (lakeTrip.first?'<p role="status">Seu primeiro postal foi guardado em Lugares visitados.</p>':'')+
+            btn(lakeTrip.first?'Ver primeiro postal':'Rever postal','space:lake:postal')+btn('Voltar ao refúgio','space:lake:home','link');
+        if(lakeTrip.stage==='postal')return postcardHTML('lake');
+    }
     const command=flight?'Fly to the '+landmarks[flight.route[flight.step]][0]+'.':'';
     return roostArt(roostPose)+(flight?'<h2>'+command+'</h2><p>Destino '+(flight.step+1)+' de 3</p><div class="catalog-tabs">'+landmarks.map(([,name],i)=>btn(name,'space:land:'+i,'secondary')).join('')+'</div>':
-        '<p>'+care.visits+' dias de aproximação · '+care.flights+' voos completos</p>'+btn('Fazer reverência','space:bow','secondary')+btn('Voar juntos','space:fly'));
+        '<p>'+care.visits+' dias de aproximação · '+care.flights+' voos completos</p><div class="scene-actions">'+btn('Fazer reverência','space:bow','secondary')+(roostPose==='bow'?btn('Voar até o lago','space:lake:start')+btn('Voar até a torre','space:tower:start'):'')+'</div>'+
+        btn('Galeria de postais','space:gallery:list','secondary')+btn('Treinar destinos','space:fly','link'));
 }
 const walletOf=s=>s.wallet||{balance:0,items:[],scene:'room',decor:{room:[],cafe:[]},goal:'',name:'Café da Janela',drink:'coffee',until:0,ledger:[],receipts:{}};
 let spaceTab='room',preview=null,editingDecor=null,spaceNote='';
@@ -196,7 +240,7 @@ function previewHTML(w){
         sceneArt(scene,g.place?withItem(w.decor[scene],key):w.decor[scene],mock)+
         '<p>'+(renew?'Mais 10 dias de funcionamento.':g.text)+'</p>'+
         (cafe&&!owned?cafeFields(w)+'<p>Aberta até '+when(preview.until)+'</p>':'')+
-        (owned?'<p>Item na sua coleção.</p>':g.scene==='cafe'&&!w.items.includes('cafe')?'<p>Resgate a cafeteria para usar esta peça.</p>':w.balance>=price?'<p>Saldo após confirmar: <b>'+(w.balance-price)+' pontos</b></p>'+btn('Confirmar · '+price+' pontos','space:confirm'):'<p>Faltam '+(price-w.balance)+' pontos.</p>')+
+        (owned?'<p>Item na sua coleção.</p>'+(g.place?btn('Experimentar no cenário','space:placeTry:'+key):''):g.scene==='cafe'&&!w.items.includes('cafe')?'<p>Resgate a cafeteria para usar esta peça.</p>':w.balance>=price?'<p>Saldo após confirmar: <b>'+(w.balance-price)+' pontos</b></p>'+btn('Confirmar · '+price+' pontos','space:confirm'):'<p>Faltam '+(price-w.balance)+' pontos.</p>')+
         (!renew&&!owned?btn(w.goal===key?'Remover objetivo':'Definir como objetivo','space:goal:'+key,'secondary'):'');
 }
 function choice(label,action,on){
@@ -372,9 +416,65 @@ function companionHTML(w){
     const tools=globalThis.spaceLab?.active?btn('Simular outro dia','space:lab:practiceDay','link'):btn('Adicionar widget à tela inicial','petPin','link');
     return petHome(w,c,petPanel==='rename'?rename:panel+(petPanel==='care'?tools:''));
 }
+let placement=null;
+function placementScene(w,id){
+    return goods[id].scene||(fits(id,w.scene)?w.scene:'room');
+}
+function placementHTML(w){
+    const {id,trying}=placement,g=goods[id],scene=placementScene(w,id),name=scene==='cafe'?w.name:scenes[scene];
+    const items=trying?withItem(w.decor[scene],id):w.decor[scene];
+    return sceneArt(scene,items,w)+'<section class="journey-card">'+(trying?'':'<img class="receipt-thumb" src="'+asset(id)+'" alt="">')+'<small>'+(trying?'Prévia em '+escapeText(name):'Resgate concluído')+'</small><h2>'+g.name+'</h2><p>'+(trying?'Posição · '+g.place:'Guardado em Minha coleção · '+escapeText(name))+'</p>'+
+        btn((trying?'Salvar em ':'Usar em ')+escapeText(name),trying?'space:placeSave':'space:placeTry:'+id)+btn(trying?'Voltar sem aplicar':'Decidir depois','space:placeLater','secondary')+'</section>';
+}
+let scenePicker=null;
+function dismissScenePicker(){
+    const dialog=scenePicker;
+    if(!dialog||dialog.dataset.closing)return;
+    dialog.dataset.closing='true';
+    const finish=()=>{
+        dialog.close();
+        dialog.remove();
+        scenePicker=null;
+        document.querySelector('[data-act="space:pickScene"]')?.focus({preventScroll:true});
+    };
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return;}
+    dialog.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(14px)',opacity:0}],{duration:85,easing:'ease-in',fill:'forwards'}).finished.then(finish,finish);
+}
+function showScenePicker(w){
+    if(scenePicker)return;
+    const dialog=document.createElement('dialog');
+    scenePicker=dialog;
+    dialog.className='scene-picker';
+    dialog.setAttribute('aria-labelledby','scene-picker-title');
+    const rows=Object.entries(scenes).map(([id,title])=>{
+        const current=w.scene===id,owned=id==='room'||w.items.includes(id);
+        const label=id==='cafe'?w.name:title;
+        const status=current?'Em uso':!owned?'Ver resgate':!availableScene(w,id)?'Renovar acesso':'';
+        const art=id==='room'&&w.interior?.style==='modern'?'modern_'+w.interior.wall:id;
+        return '<button class="scene-option" data-scene="'+id+'" aria-current="'+current+'"><img alt="" src="thumb_'+art+'.jpg"><span>'+escapeText(label)+(status?'<small>'+status+'</small>':'')+'</span><b aria-hidden="true">'+(current?'✓':'›')+'</b></button>';
+    }).join('');
+    dialog.innerHTML='<header><h2 id="scene-picker-title">Escolher cenário</h2><button class="secondary" aria-label="Fechar">×</button></header><div class="scene-list">'+rows+'</div>';
+    document.body.append(dialog);
+    dialog.addEventListener('cancel',e=>{e.preventDefault();dismissScenePicker();});
+    dialog.addEventListener('click',e=>{
+        if(dialog.dataset.closing)return;
+        const choice=e.target.closest('[data-scene]');
+        if(choice){
+            const id=choice.dataset.scene;
+            if(id!==w.scene)rewardLock(()=>{if(page==='space'&&spaceTab==='room')handleSpace('space:scene:'+id);});
+            dismissScenePicker();
+        }else if(e.target.closest('button')){
+            dismissScenePicker();
+        }else if(e.target===dialog){
+            const rect=dialog.getBoundingClientRect();
+            if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)dismissScenePicker();
+        }
+    });
+    dialog.showModal();
+}
 function mySpaceHTML(w){
     const scene=w.scene,cafe=scene==='cafe',open=w.until>Date.now();
-    let html=sceneArt(scene,editingDecor||w.decor[scene],editingDecor?{...w,interior:draftInterior}:w)+'<div class="scene-caption"><h2>'+escapeText(cafe?w.name:scenes[scene])+'</h2>'+(editingDecor?'':'<details><summary>Trocar cenário</summary><div class="space-switch">'+Object.entries(scenes).map(([id,label])=>btn(label,'space:scene:'+id,scene===id?'':'secondary')).join('')+'</div></details>')+'</div>';
+    let html=sceneArt(scene,editingDecor||w.decor[scene],editingDecor?{...w,interior:draftInterior}:w)+'<div class="scene-caption"><h2>'+escapeText(cafe?w.name:scenes[scene])+'</h2>'+(editingDecor?'':'<button class="secondary" data-act="space:pickScene" aria-haspopup="dialog">Cenários ⌄</button>')+'</div>';
     if(fees[scene]&&!editingDecor){
         const open=availableScene(w,scene);
         html+='<div class="scene-access"><span>'+(open?'Acesso até '+when(w.expiry[scene]):'Acesso encerrado')+'</span>'+btn((open?'Renovar':'Reabrir')+' · '+fees[scene]+' pts','space:extend:'+scene,open?'link':'')+'</div>';
@@ -395,7 +495,8 @@ function spacePage(brand=''){
         const key=lab?.active?'labPetGreeting':'petGreeting';
         if(get(key,'')!==day()){put(key,day());if(!dogReaction&&!w.care?.resting){dogReaction='happy';spaceNote=(w.care||emptyCare()).name+' veio dar oi!';}}
     }
-    const title=preview?'Prévia':editingDecor?'Decorar':({room:'Meu espaço',companion:'Meu companheiro',roost:'Refúgio das Nuvens',shop:'Loja',ledger:'Extrato',lab:'Desenvolvedor'})[spaceTab];
+    const lakeTitle=({approach:'Voo ao lago',landing:'Pouso no cais',arrived:'Chegada ao lago',postal:'Postal do lago',tower:'Torre ao entardecer',towerArrived:'Chegada à torre',towerPostal:'Postal da torre',gallery:'Galeria de postais'})[lakeTrip?.stage];
+    const title=preview?'Prévia':editingDecor?'Decorar':({room:'Meu espaço',companion:'Meu companheiro',roost:lakeTitle||'Refúgio das Nuvens',shop:'Loja',ledger:'Extrato',lab:'Desenvolvedor'})[spaceTab];
     const body=preview?previewHTML(w):spaceTab==='shop'?shopHTML(w):spaceTab==='ledger'?ledgerHTML(w).replace('<details class="item">','<details open class="item">'):spaceTab==='lab'?lab.panel():spaceTab==='companion'?companionHTML(w):mySpaceHTML(w);
     dogReaction='';
     const overview=spaceTab==='room'&&!preview&&!editingDecor;
@@ -403,12 +504,15 @@ function spacePage(brand=''){
     return (mainArea?'<header class="space-top">'+'<h1 class="space-title">Meu espaço</h1>'+balance+'</header>':'<div class="space-header"><h1>'+title+'</h1>'+balance+'</div>')+
         (lab?.active?'<p class="lab-strip">Simulação · '+btn('Créditos de teste','space:tab:lab','link')+btn('Sair','space:lab:exit','link')+'</p>':'')+
         (mainArea?'<div class="space-sections">'+['room','companion'].map(id=>'<button class="decor-choice" data-act="space:tab:'+id+'" aria-pressed="'+(spaceTab===id)+'">'+(id==='room'?'Ambiente':'Companheiro')+'</button>').join('')+'</div>':'')+
-        (!mainArea&&!preview&&!editingDecor?(spaceTab==='roost'?btn('‹ Companheiro','space:tab:companion','link'):btn('‹ Meu espaço','space:tab:room','link')):'')+(spaceTab==='roost'&&!preview?roostHTML(w):body)+
+        (!mainArea&&!preview&&!editingDecor?(spaceTab==='roost'?(lakeTrip?btn('‹ Refúgio','space:lake:home','link'):btn('‹ Companheiro','space:tab:companion','link')):btn('‹ Meu espaço','space:tab:room','link')):'')+(placement&&overview&&w.items.includes(placement.id)?placementHTML(w):spaceTab==='roost'&&!preview?roostHTML(w):body)+
         (mainArea&&spaceTab==='companion'&&w.items.includes('pet')?btn('Visitar o refúgio do hipogrifo','space:tab:roost','secondary'):'')+
         (spaceNote&&spaceTab!=='companion'?'<p class="sub" role="status">'+escapeText(spaceNote)+'</p>':'')+
-        (overview?'<div class="space-links">'+btn('Abrir loja','space:tab:shop','secondary')+(lab&&!lab.active?btn('Desenvolvedor','space:tab:lab','link'):'')+'</div>':'');
+        (overview&&!placement?'<div class="space-links">'+btn('Abrir loja','space:tab:shop','secondary')+(lab&&!lab.active?btn('Desenvolvedor','space:tab:lab','link'):'')+'</div>':'');
 }
 function spaceBack(){
+    if(scenePicker){dismissScenePicker();return true;}
+    if(spaceTab==='roost'&&lakeTrip){handleSpace(['postal','towerPostal'].includes(lakeTrip.stage)?'space:gallery:list':'space:lake:home');return true;}
+    if(placement){handleSpace('space:placeLater');return true;}
     if(spaceTab==='companion'&&petPanel&&!preview){handleSpace('space:dismiss');return true;}
     if(preview||editingDecor){handleSpace('space:cancel');return true;}
     if(exploring){exploring=false;render();return true;}
@@ -421,10 +525,64 @@ function handleSpace(action){
     expandWallet(w);
     const save=()=>{if(lab?.active)lab.save(w);else{s.wallet=w;put('rewards',s);}};
     spaceNote='';
+    if(kind==='pickScene'){if(spaceTab==='room'&&!editingDecor&&!preview)showScenePicker(w);return;}
+    if(['tab','lab','preview','scene','decorate'].includes(kind))lakeTrip=null;
+    if(kind==='placeLater'){placement=null;render();return;}
+    if(kind==='placeTry'||kind==='placeSave'){
+        const key=kind==='placeTry'?id:placement?.id;
+        if(!goods[key]?.place||!w.items.includes(key)||(kind==='placeSave'&&!placement?.trying))return;
+        const scene=placementScene(w,key);
+        preview=null;spaceTab='room';editingDecor=null;
+        if(!availableScene(w,scene)){placement=null;w.scene=scene;save();spaceNote='Renove o acesso para decorar este ambiente.';}
+        else if(kind==='placeTry'){placement={id:key,trying:true};}
+        else{w.scene=scene;w.decor[scene]=withItem(w.decor[scene],key);save();placement=null;spaceNote='Decoração salva.';}
+        render();return;
+    }
+    if(['tab','lab','preview','decorate','scene'].includes(kind))placement=null;
     if(kind==='lab'&&lab){flight=null;roostPose='stand';exploring=false;petGame=null;lab.action(id);preview=null;editingDecor=null;render();return;}
     if(kind==='tab'){if(id==='shop')shopTab=0;if(!['room','shop','ledger','companion'].includes(id)&&!(id==='lab'&&lab)&&!(id==='roost'&&w.items.includes('pet')))return;flight=null;roostPose='stand';closePetPanel();spaceTab=id;preview=null;editingDecor=null;}
     if(spaceTab==='roost'&&!preview&&w.items.includes('pet')){
         const care=w.hippogriff??={visits:0,flights:0,greeted:''};
+        if(kind==='gallery'){
+            if(id==='list')lakeTrip={stage:'gallery'};
+            else if(Object.hasOwn(postcards,id)&&care[id+'Postcard'])lakeTrip={stage:id==='tower'?'towerPostal':'postal'};
+            else return;
+            render();return;
+        }
+        if(kind==='tower'){
+            if(id==='start'&&!lakeTrip&&!flight&&roostPose==='bow'){
+                lakeTrip={stage:'tower',target:(care.towerFlights||0)%2?'bell':'right',help:false};
+            }else if(lakeTrip?.stage==='tower'){
+                if(id==='help')lakeTrip.help=true;
+                else if(!Object.hasOwn(towerTargets,id))return;
+                else if(id!==lakeTrip.target)spaceNote=lakeTrip.target==='bell'?'Procure o objeto de bronze pendurado.':'Observe qual janela tem um brilho dourado.';
+                else{
+                    lakeTrip.first=!care.towerPostcard;
+                    care.towerPostcard??=day();
+                    care.towerFlights=(care.towerFlights||0)+1;
+                    care.flights++;
+                    save();
+                    lakeTrip.stage='towerArrived';
+                }
+            }else return;
+            render();return;
+        }
+        if(kind==='lake'){
+            const stage=lakeTrip?.stage;
+            if(id==='home'){lakeTrip=null;roostPose='stand';}
+            else if(id==='start'&&!stage&&!flight&&roostPose==='bow')lakeTrip={stage:'approach',help:false};
+            else if(id==='help'&&stage==='approach')lakeTrip.help=true;
+            else if(id==='reeds'&&stage==='approach')spaceNote='Procure a plataforma de madeira à beira do lago.';
+            else if(id==='dock'&&stage==='approach')lakeTrip.stage='landing';
+            else if(id==='finish'&&stage==='landing'){
+                const first=!care.lakePostcard;
+                care.flights++;
+                if(first)care.lakePostcard=day();
+                save();lakeTrip={stage:'arrived',first};
+            }else if(id==='postal'&&care.lakePostcard&&(!stage||stage==='arrived'))lakeTrip={stage:'postal'};
+            else return;
+            render();return;
+        }
         if(kind==='bow'&&!flight){roostPose='bow';if(care.greeted!==day()){care.greeted=day();care.visits++;save();}spaceNote='O hipogrifo retribuiu sua reverência.';}
         if(kind==='fly'&&!flight){
             const first=Math.floor(Math.random()*3),direction=Math.random()<0.5?1:2;
@@ -478,7 +636,7 @@ function handleSpace(action){
         if(buyExtra(w,preview)){
             save();spaceTab=preview.key==='pet'?'roost':purchased.type?'companion':'room';
             if(preview.key==='winter'){preview=null;page='themes';render();document.querySelector('[data-look="aurora"]')?.scrollIntoView?.({block:'center'});return;}
-            spaceNote=purchased.place?'Peça na coleção. Abra Decorar para usá-la.':'Resgate confirmado.';
+            if(purchased.place)placement={id:preview.key,trying:false};else spaceNote='Resgate confirmado.';
         }else spaceNote='Confira a coleção e o saldo novamente.';
         preview=null;render();return;
     }
@@ -497,6 +655,7 @@ function handleSpace(action){
             if(w.goal===key)w.goal='';
             logPoints(w,-price,renew?'Abastecimento':goods[key].name);save();
             preview=null;spaceTab='room';spaceNote=cafe?'Cafeteria aberta até '+when(w.until)+'.':'Item guardado. Toque em Decorar para experimentar.';
+            if(goods[key]?.place){placement={id:key,trying:false};spaceNote='';}
             if(key==='dog'){spaceTab='companion';spaceNote='Seu Shih Tzu chegou!';}
         }
     }
@@ -570,7 +729,7 @@ function validWallet(w){
         (w.gear===undefined||plain(w.gear)&&Object.entries(w.gear).every(([slot,id])=>typeof id==='string'&&w.items.includes('dog')&&equipmentSlot(id,w.care||emptyCare())===slot&&(w.items.includes(id)||id==='medal'||id==='crown')))&&
         Object.keys(w.decor).every(id=>Object.hasOwn(scenes,id))&&['room','cafe',...newScenes.filter(id=>w.decor[id]!==undefined)].every(k=>unique(w.decor[k])&&w.decor[k].every(id=>fits(id,k)&&w.items.includes(id))&&unique(w.decor[k].map(id=>goods[id].place)))&&
         (w.aurora===undefined||typeof w.aurora==='boolean'&&(!w.aurora||w.items.includes('winter')))&&
-        (w.hippogriff===undefined||plain(w.hippogriff)&&w.items.includes('pet')&&amount(w.hippogriff.visits)&&amount(w.hippogriff.flights)&&typeof w.hippogriff.greeted==='string'&&/^(?:\d{4}-\d{2}-\d{2})?$/.test(w.hippogriff.greeted))&&
+        (w.hippogriff===undefined||plain(w.hippogriff)&&w.items.includes('pet')&&amount(w.hippogriff.visits)&&amount(w.hippogriff.flights)&&(w.hippogriff.lakePostcard===undefined||validDate(w.hippogriff.lakePostcard))&&(w.hippogriff.towerPostcard===undefined||validDate(w.hippogriff.towerPostcard))&&(w.hippogriff.towerFlights===undefined||amount(w.hippogriff.towerFlights))&&typeof w.hippogriff.greeted==='string'&&/^(?:\d{4}-\d{2}-\d{2})?$/.test(w.hippogriff.greeted))&&
         (w.bedSide===undefined||['left','right'].includes(w.bedSide))&&
         (w.interior===undefined||(plain(w.interior)&&['modern','classic'].includes(w.interior.style)&&Object.hasOwn(roomColours,w.interior.wall)&&Object.hasOwn(deskStyles,w.interior.desk)))&&
         (w.care===undefined||(plain(w.care)&&(w.care.resting===undefined||typeof w.care.resting==='boolean')&&w.items.includes('dog')&&string(w.care.name,30)&&amount(w.care.food)&&amount(w.care.bond)&&[w.care.earned,w.care.fed].every(d=>typeof d==='string'&&(d===''||/^\d{4}-\d{2}-\d{2}$/.test(d)))))&&

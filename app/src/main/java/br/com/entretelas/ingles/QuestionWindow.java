@@ -102,6 +102,7 @@ public final class QuestionWindow {
     private final Runnable expire;
     public final class Controls {
         @JavascriptInterface public void syncVocabularyReminder(boolean enabled,long latest){VocabularyReminder.update(service,enabled,latest);}
+        @JavascriptInterface public void reminderSnapshot(long due,String fed,String studied,long cafe,long garden,long cabin){ReminderCenter.snapshot(service,due,fed,studied,cafe,garden,cabin);}
         @JavascriptInterface public boolean readingDue(){return Reading.due(service);}
         @JavascriptInterface public void readingLater(){Reading.later(service);}
         @JavascriptInterface public void openReading(boolean dark,String color){handler.post(()->{

@@ -3,7 +3,42 @@ const get=(key,def)=>{try{return JSON.parse(localStorage.getItem(studyKey(key)) 
 const put=(key,v)=>{
     localStorage.setItem(studyKey(key),JSON.stringify(v));
     if(key==='rewards')syncPetWidget(v);
+    if(['rewards','totals','workbook','basicVocabulary','mistakes'].includes(key))syncReminderState();
 };
+function syncReminderState(){
+    if(!phone?.reminderSnapshot)return;
+    const w=get('rewards',{}).wallet,book=workbookSettings();
+    let due=0;
+    for(const entry of Object.values(get('mistakes',{}))){
+        if(basicEligible(entry.q)&&inWorkbookScope(entry.q,book)&&(!due||entry.due<due))due=entry.due;
+    }
+    const fed=w?.items.includes('dog')?(w.care?.fed||'pending'):'';
+    phone.reminderSnapshot(due,fed,totals().date,w?.until||0,w?.expiry?.garden||0,w?.expiry?.cabin||0);
+}
+const reminderDays=['segunda','terça','quarta','quinta','sexta','sábado','domingo'];
+function reminderPage(){
+    const settings=JSON.parse(phone.reminderOptions());
+    const entries=[
+        ['words','Palavras consultadas','Quando houver palavras novas na semana.','Dia da semana',[1,2,3,4,5,6,7]],
+        ['reading','Leitura em voz alta','Compare uma nova leitura com a última gravação.','Após gravar',[7,14,21,30]],
+        ['review','Revisões pendentes','Quando houver erros para revisar no conteúdo selecionado.','Intervalo mínimo',[1,2,3,7]],
+        ['pet','Companheiro','Se o seu Shih Tzu ainda não comeu hoje.','Intervalo mínimo',[1,2,3,7]],
+        ['expiry','Ambientes','Um aviso antes de vencer o acesso à cafeteria, ao jardim ou à cabana.','Antecedência',[1,2,3]],
+        ['idle','Voltar a estudar','Um convite por período sem responder a desafios.','Após uma pausa de',[2,3,5,7,14]]
+    ];
+    const select=(key,label,values,format)=>'<label>'+label+'<select data-reminder="'+key+'">'+values.map(v=>'<option value="'+v+'" '+(settings[key]===v?'selected':'')+'>'+format(v)+'</option>').join('')+'</select></label>';
+    let html=btn('← Ajustes','settings','link')+'<h1>Lembretes</h1>';
+    if(!settings.allowed)html+='<div class="item">Notificações desativadas no Android. '+btn('Abrir permissões','notificationSettings','link')+'</div>';
+    html+='<section class="item">'+select('limit','Limite diário',[1,2,3,4,5,6],v=>v===1?'1 lembrete':v+' lembretes')+'<small>Vale para os seis avisos abaixo. O Android pode ajustar os horários.</small></section>';
+    for(const [id,title,description,label,values] of entries){
+        const on=settings[id],minute=settings[id+'Time'];
+        const time=[Math.floor(minute/60),minute%60].map(v=>String(v).padStart(2,'0')).join(':');
+        html+='<section class="item reminder"><label><input type="checkbox" data-reminder="'+id+'" '+(on?'checked':'')+'> '+title+'</label><small>'+description+'</small>';
+        if(on)html+='<div>'+select(id+'Days',label,values,v=>id==='words'?reminderDays[v-1]:v===1?'1 dia':v+' dias')+'<label>Horário<input type="time" data-reminder="'+id+'Time" value="'+time+'"></label></div>';
+        html+='</section>';
+    }
+    return html;
+}
 function widgetPet(state){
     const real=state?.wallet;
     const test=real?.items?.includes('dog')?null:globalThis.spaceLab?.wallet();
@@ -207,7 +242,10 @@ function appearancePage(){
 function appearanceWallet(){
     return globalThis.spaceLab?.active?spaceLab.wallet():rewardState().wallet;
 }
-const brandMark='<span class="mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path fill="currentColor" d="M8 12Q17 11 22.5 16V34Q16 29 8 30ZM26 16Q32 11 40 12V30Q34 30 31 32L25 38V17Z"/></svg></span>';
+function brandMark(date=new Date()){
+    const festive=date.getMonth()===11||(date.getMonth()===0&&date.getDate()<=15);
+    return '<span class="mark book-mark" aria-hidden="true"><img alt="" src="book_'+(festive?'december':'original')+'.png"></span>';
+}
 function themesPage(){
     const season=document.documentElement.dataset.season,special=season==='hogwarts';
     const current=season==='aurora'?'aurora':special?preference('house'):'off';
@@ -215,7 +253,7 @@ function themesPage(){
     const option=(id,label,content)=>'<label class="theme-option" data-look="'+id+'"><input type="radio" name="look" value="'+id+'" '+(id===current?'checked':'')+'><span class="theme-swatch">'+content+'<strong>'+label+'</strong><i aria-hidden="true"></i></span></label>';
     const houses=Object.entries(preferences.house.options).map(([id,label])=>option(id,label,'<img src="crest_'+id+'.png" alt="">')).join('');
     return '<h1>Temas</h1><p class="sub">Escolha o visual do app e dos desafios ao desbloquear.</p>'+
-        '<fieldset class="theme-list"><legend>Tema do app</legend>'+option('off','EntreTelas original',brandMark)+
+        '<fieldset class="theme-list"><legend>Tema do app</legend>'+option('off','EntreTelas original',brandMark())+
         '<h2>Natal em Hogwarts</h2><div class="house-gallery">'+houses+'</div>'+
         (appearanceWallet()?.items.includes('winter')?'<h2>Temas resgatados</h2>'+option('aurora','Aurora de Inverno','<img src="aurora.jpg" alt="">'):'')+'</fieldset>'+
         (special?choices('print'):'')+
@@ -409,8 +447,9 @@ function slide(){
 }
 
 let studyReturn='library',practiceReturn='home';
-const parents={studyData:'settings',widgetPhrase:'library',savedPhrases:'library',phraseReview:'activities',history:'home',rewards:'home',consults:'library',encCard:'consults',focus:'library',themes:'appearance',appearance:'settings',widgets:'settings',widget:'widgets',phraseWidget:'widgets',unlockSettings:'settings',sessionSettings:'unlockSettings'};
+const parents={contextPractice:'activities',studyData:'settings',widgetPhrase:'library',savedPhrases:'library',phraseReview:'activities',history:'home',rewards:'home',consults:'library',encCard:'consults',focus:'library',themes:'appearance',appearance:'settings',widgets:'settings',widget:'widgets',phraseWidget:'widgets',unlockSettings:'settings',sessionSettings:'unlockSettings'};
 function parentPage(id){
+    if(id==='reminders')return 'settings';
     if(id==='quiz'||id==='rest')return practiceReturn;
     if(id==='workbook'||id==='plan')return studyReturn;
     return parents[id]||'home';
@@ -437,7 +476,7 @@ function activitiesPage(){
     const level=levels[plan.level];
     return '<h1>Atividades</h1><section class="practice-banner"><small>'+escapeText(summary)+' · '+escapeText(level)+'</small>'+
         btn('Meu estudo','plan','link')+btn('Começar prática variada','varied')+'</section><div class="route-grid">'+
-        tile('Palavras','Carrossel de traduções','carousel','cards')+
+        contextTile()+tile('Palavras','Carrossel de traduções','carousel','cards')+
         tile('Conversa',hasConversation?'Escolher o que dizer':'Ver meu plano',hasConversation?'conversation':'plan','chat')+
         (savedWidgetPhrases().length?tile('Frases do widget','Relembrar as traduções','reviewWidgetPhrases','cards'):'')+
         (phone?.openReading?tile('Fala','Gravar e comparar minhas leituras','reading','voice'):'')+'</div>'+
@@ -449,10 +488,11 @@ function render(){
     applyAppearance();
     const run=!!(phone && phone.running());
     const modeStatus=!run?'Prática pausada':!phone.direct()?'Apenas notificação':!phone.overlay()?'Falta permitir a abertura automática':'Abertura automática configurada';
-    const brand='<div class="brand">'+brandMark+'EntreTelas</div>';
+    const brand='<div class="brand">'+brandMark()+'EntreTelas</div>';
     let html='<header>'+brand+'<span class="tag">Inglês · PT-BR</span></header>';
     if(page==='rest')html+='<section class="card"><h2>Palavras em revisão</h2><p>As palavras deste plano já foram praticadas. Você pode revê-las pelo carrossel em Atividades.</p>'+btn('Concluir','finish')+'</section>';
     if(page==='activities')html+=activitiesPage();
+    if(page==='contextPractice')html+=contextPage();
     if(page==='home'){
         html+=hero()+'<h2>Seu progresso</h2>'+metrics()+btn('Últimos desafios','history','link');
         if(phone?.openReading && phone.readingDue() && !dueErrors().length && !get('reviewQuiz',null))html+=btn('Reler meu trecho em voz alta','reading','secondary');
@@ -489,7 +529,9 @@ function render(){
             (phone?btn(run?'Pausar':'Retomar',run?'pause':'activate','secondary'):'')+'</section><div class="route-grid settings-grid">'+
             tile('Desafios','Frequência e resposta','unlockSettings','flag')+tile('Widgets','Frases, notas e pet','widgets','cards')+
             tile('Aparência e temas','Cores, casas e leitura','appearance','sky')+tile('Dados do estudo','Cópia local e restauração','studyData','book')+'</div>';
+        if(phone?.reminderOptions)html+=btn('Lembretes','reminders','secondary reminder-entry');
     }
+    if(page==='reminders')html+=reminderPage();
     if(page==='studyData')html+=studyDataPage();
     if(page==='widgets')html+=btn('← Ajustes','settings','link')+'<h1>Widgets</h1><div class="widget-gallery">'+
         '<button data-act="phraseWidget"><span class="widget-thumb phrase-wall"><b>Take your time.</b><small>Vá com calma.</small></span><strong>Frase da vez</strong><small>Frases rotativas ou seu texto fixo</small></button>'+
@@ -581,8 +623,14 @@ function render(){
         html+='<small class="sub">Segure uma palavra em inglês para consultar e salvar.</small></div></section>';
     }
     app.innerHTML=html+(['quiz','rest','workbook'].includes(page)?'':nav());
+    if(page==='space'&&spaceTab==='roost'&&lakeTrip?.stage==='landing'){
+        const canvas=document.querySelector('#lakeLanding'),trip=lakeTrip;
+        if(canvas)playLakeLanding(canvas,trip,()=>rewardLock(()=>{
+            if(canvas.isConnected&&lakeTrip===trip&&page==='space')handleSpace('space:lake:finish');
+        }));
+    }
 }
-function goHome(){if(page==='space'&&spaceBack())return true;if(page==='home')return false;page=parentPage(page);render();return true}
+function goHome(){if(page==='widgetPhrase'&&phone?.leaveWidget){phone.leaveWidget();return true;}if(page==='space'&&spaceBack())return true;if(page==='home')return false;page=parentPage(page);render();return true}
 window.goHome=goHome;
 function finish(){put(slot,null);if(locked)phone.done();else{page=practiceReturn;render()}}
 function answer(index){
@@ -704,6 +752,7 @@ app.addEventListener('click',e=>{
         return rewardLock(()=>{if(page==='space')handleSpace(ear?'space:stroke:ear':a);});
     }
     if(a==='copyConfirm')return rewardLock(()=>handleCopy(a));
+    if(a.startsWith('context:'))return rewardLock(()=>contextAction(a));
     if(a.startsWith('enc'))return handleEncounter(a);
     if((a.startsWith('piece') || a==='undoPiece' || a==='checkOrder') && page==='quiz' && findQ().dir===6 && !active.result){
         const picked=active.picked||(active.picked=[]);
@@ -724,7 +773,7 @@ app.addEventListener('click',e=>{
     if(a==='histUnlock'||a==='histFree')put('histMode',a==='histUnlock'?'unlockQuiz':'freeQuiz');
     if(['workbook','plan'].includes(a) && ['home','activities','library'].includes(page))studyReturn=page;
     if(['varied','conversation','startText','start','carousel','review'].includes(a))practiceReturn=page==='activities'?'activities':'home';
-    if(a==='space'){exploring=false;closePetPanel();spaceTab='room';preview=null;editingDecor=null;spaceNote='';}
+    if(a==='space'){lakeTrip=null;exploring=false;closePetPanel();spaceTab='room';preview=null;editingDecor=null;spaceNote='';}
     if(['activities','widgets','consults','history','home','library','workbook','themes','settings','appearance','plan','rewards','space','widget','phraseWidget','focus','unlockSettings','sessionSettings'].includes(a))page=a;
     if(a.startsWith('collection:')||a.startsWith('stamp:'))return rewardLock(()=>{
         if(a.startsWith('stamp:'))changeStamp(a.slice(6));
@@ -741,7 +790,10 @@ app.addEventListener('click',e=>{
         refreshWidgetPreview();return;
     }
     if(a==='studyData')page='studyData';
+    if(a==='notificationSettings')return phone.notificationSettings();
+    if(a==='reminders')page='reminders';
     if(['copyConfirm','copyCancel','copyExport','copyOpen','audioExport','audioOpen'].includes(a))return handleCopy(a);
+    if(a==='leaveWidget'){if(phone?.leaveWidget)phone.leaveWidget();else{page='home';render();}return;}
     if(a==='saveTappedPhrase')saveTappedPhrase();
     if(a==='savedPhrases'){widgetNotice='';page='savedPhrases';}
     if(a==='reviewWidgetPhrases')startPhraseReview();
@@ -801,6 +853,20 @@ app.addEventListener('click',e=>{
     render();window.scrollTo(0,0);
 });
 app.addEventListener('change',e=>{
+    if(page==='reminders'&&e.target.dataset.reminder){
+        const input=e.target,key=input.dataset.reminder;
+        if(!input.value){render();return;}
+        if(key==='words'){put('wordReminder',input.checked);syncWordReminder();}
+        else{
+            let value=Number(input.value);
+            if(input.type==='checkbox')value=Number(input.checked);
+            if(input.type==='time')value=input.valueAsNumber/60000;
+            phone.setReminder(key,value);
+        }
+        if(input.checked)phone.requestVocabularyNotifications();
+        if(input.type==='checkbox')render();
+        return;
+    }
     if(page==='studyData' && e.target.dataset?.copyGroup){
         const group=e.target.dataset.copyGroup;
         if(e.target.checked)copyGroups.add(group);else copyGroups.delete(group);
@@ -941,5 +1007,19 @@ if(!locked&&phone?.fromPet?.()){
 syncPetWidget(rewardState());
 render();
 if(!locked && phone?.openVocabularyList?.()){page='consults';render();}
+if(!locked&&phone?.reminderOptions){
+    syncWordReminder();
+    syncReminderState();
+    const target=phone.reminderTarget();
+    if(target==='review'&&dueErrors().length){openReviewRound();render();}
+    else if(target==='pet'||target==='expiry'){
+        if(globalThis.spaceLab)spaceLab.active=false;
+        page='space';spaceTab=target==='pet'?'companion':'room';render();
+        if(target==='expiry')handleSpace('space:pickScene');
+    }else if(target==='idle'){page='activities';render();}
+    document.addEventListener('visibilitychange',()=>{
+        if(!document.hidden&&(page==='reminders'||page==='consults'))render();
+    });
+}
 installLookup(app);
 if(locked)phone.ready();else updateStudyWidget();

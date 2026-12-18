@@ -17,7 +17,7 @@ function publishRestore(values){
 }
 function createStudyCopy(groups){
     const data={};
-    if(groups.includes('words'))data.words={lists:readPlan().lists,terms:readFocus().terms,active:encounters(),learned:archive()};
+    if(groups.includes('words'))data.words={lists:readPlan().lists,terms:readFocus().terms,active:encounters(),learned:archive(),contextHistory:encounterPractice().history};
     if(groups.includes('phrases'))data.phrases=savedWidgetPhrases();
     if(groups.includes('progress'))data.progress={stats:stat(),totals:totals()};
     if(groups.includes('awards'))data.awards=rewardState();
@@ -35,6 +35,7 @@ function validateStudyCopy(c){
     if(keys.includes('words')){
         const w=c.data.words;
         checkCopy(plain(w)&&[w.lists,w.terms,w.active,w.learned].every(Array.isArray));
+        if(w.contextHistory!==undefined)checkCopy(plain(w.contextHistory)&&Object.entries(w.contextHistory).every(([key,v])=>practiceSenses.has(key)&&plain(v)&&amount(v.at)&&amount(v.streak)&&validDate(v.due)&&[0,1].includes(v.example)));
         checkCopy(w.terms.every(t=>string(t,1000)) && w.lists.every(l=>plain(l)&&string(l.id,100)&&string(l.name,100)&&Array.isArray(l.words)&&l.words.length<=200&&l.words.every(p=>plain(p)&&string(p.en,100)&&p.en.trim()&&string(p.pt,100)&&p.pt.trim()&&(!p.example||string(p.example,220)))));
         checkCopy([...w.active,...w.learned].every(r=>plain(r)&&string(r.term,1000)&&r.term.trim()&&string(r.pt,2000)&&string(r.context,20000)&&amount(r.date)&&amount(r.start)&&amount(r.end)&&Number.isInteger(r.unit)&&r.unit>=0&&r.unit<=12));
     }
@@ -79,6 +80,13 @@ function restorePlan(c,groups){
         }
         values.studyPlan={...p,lists,words:lists.find(l=>l.id===p.listId).words};
         values.studyFocus={...readFocus(),terms};
+        if(w.contextHistory){
+            const practice=encounterPractice();
+            for(const [key,h] of Object.entries(w.contextHistory)){
+                if(!practice.history[key]||h.at>practice.history[key].at)practice.history[key]=h;
+            }
+            values.encounterPractice=practice;
+        }
         const seen=new Set([...encounters(),...archive()].map(r=>folded(r.term)));
         for(const [key,local,incoming] of [['encounters',encounters(),w.active],['learnedEncounters',archive(),w.learned]]){
             values[key]=local.slice();total+=incoming.length;
@@ -125,7 +133,7 @@ function handleCopy(action){
         if(action==='copyConfirm'&&copyPreview&&copyGroups.size){
             publishRestore(restorePlan(copyPreview,[...copyGroups]).values);
             copyPreview=null;copyGroups=new Set(Object.keys(backupNames));copyMessage='Restauração concluída.';
-            syncWordReminder();updateStudyWidget();
+            syncWordReminder();syncReminderState();updateStudyWidget();
         }else if(action==='copyCancel'){copyPreview=null;copyMessage='';copyGroups=new Set(Object.keys(backupNames));}
         else if(action==='copyExport'&&copyGroups.size)phone?.studyFile?.('export',JSON.stringify(createStudyCopy([...copyGroups])));
         else if(action==='copyOpen')phone?.studyFile?.('import','');

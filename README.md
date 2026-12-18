@@ -2,6 +2,16 @@
 
 > **Versão publicada:** o app roda no plano geral (catálogo de expressões, situações do dia a dia e listas pessoais). O conteúdo das unidades do livro foi removido desta versão.
 
+**V2.0 — Central de lembretes.** Em Ajustes → Lembretes, escolha horários, frequência e limite diário para os seis avisos locais.
+
+**V1.19 — Escolher cenário.** Em Espaço → Ambiente → Cenários, toque na miniatura para trocar de ambiente. O painel indica o cenário em uso e as opções para resgate.
+
+**V1.18 — Torre ao entardecer.** Em Espaço → Companheiro → Refúgio, faça a reverência e escolha Lago ou Torre. Na Torre, toque na cena ou nos botões para responder em inglês. A Galeria de postais reúne os dois destinos.
+
+**V1.16 — Palavras em contexto.** Em Atividades, pratique até três palavras consultadas em dias anteriores com novos exemplos em inglês. O cartão aparece quando há termos elegíveis.
+
+**V1.15.1 — Revisão dos percursos.** O livro sorridente usa gorro de 1º de dezembro a 15 de janeiro desde a V2.0.1. A loja oferece prévia da peça antes de aplicar, a consulta de palavra permite continuar a pergunta e o widget de frases confirma o salvamento no próprio cartão.
+
 **V1.15 — Identidade e navegação.** A marca reúne livro e conversa. Voltar no treino retorna à aba de origem e Voltar no refúgio retorna ao Companheiro. A versão inclui a reorganização de Espaço (V1.13.2) e a expansão para 139 atividades por unidade (V1.14).
 
 **V1.13 — Recompensas especiais.** Em Espaço → Abrir loja → Destaques, resgate o Hipogrifo (4.000 pts) ou o tema Aurora de Inverno (1.500 pts). Os dois resgates são permanentes. Na edição de teste, use Espaço → Desenvolvedor para experimentar os dois com 5.500 créditos.

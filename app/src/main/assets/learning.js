@@ -90,7 +90,7 @@ function lookupAt(text,offset,q){
 }
 const encounters=()=>get('encounters',[]).map(r=>r.pt?r:{...r,pt:lookupDictionary().get(r.term.toLowerCase())||''});
 function syncWordReminder(){
-    if(phone?.syncVocabularyReminder)phone.syncVocabularyReminder(get('wordReminder',false),encounters().reduce((latest,entry)=>Math.max(latest,entry.date),0));
+    if(phone?.syncVocabularyReminder)phone.syncVocabularyReminder(get('wordReminder',false),get('encounters',[]).reduce((latest,entry)=>Math.max(latest,entry.date),0));
 }
 function saveEncounters(rows){put('encounters',rows);syncWordReminder();if(phraseSettings().source==='consults')syncPhraseWidget();}
 let reviewingTerm='',revealed=false,reviewQueue=[],reviewIndex=0,encFilter='all';
@@ -99,6 +99,107 @@ function unitSummary(book){
     if(!book.enabled)return 'Você está usando o plano geral';
     const labels=workbookUnits.filter(u=>book.units.includes(u.id)).map(u=>'Unidade '+u.id+' · '+u.title);
     return labels.slice(0,2).join(' e ')+(labels.length>2?' · + '+(labels.length-2)+' '+(labels.length===3?'unidade':'unidades'):'');
+}
+// Each entry is tied to the meaning saved at lookup, including separate senses of watch.
+const encounterPracticeCatalog=[
+    ["block","quarteirão",["The bank is two blocks from my house.","How far is the bank?","Two blocks","One block","Three blocks"],["Walk one block, then turn left at the park.","When do you turn left?","After one block","Before the park opens","After three blocks"]],
+    ["bread","pão",["We have cheese but no bread for our sandwiches.","What should we buy?","Bread","Cheese","Butter"],["Nina brings the bread. Leo brings the soup.","Who brings something to dip in the soup?","Nina","Leo","Both of them"]],
+    ["library","biblioteca",["The library is closed today. I'll borrow the book tomorrow.","Where will I get the book?","At the library","At the bakery","At the station"],["Meet me outside the library after you return your books.","What should you do first?","Return the books","Buy a book","Wait outside"]],
+    ["bakery","padaria",["The bakery opens at seven. I want fresh rolls for breakfast.","Where will I go at seven?","To the bakery","To the bank","To the library"],["Ana works at the bakery next to the bank.","Where does Ana make bread?","Next to the bank","Inside the bank","Across from the park"]],
+    ["corner","esquina",["Wait on the corner where Oak Street meets Hill Street.","Where should you wait?","Where the streets meet","In the middle of the park","Inside the station"],["The café is on the corner. My house is halfway down the street.","Which place is where two streets meet?","The café","My house","Both places"]],
+    ["bridge","ponte",["We cross the bridge to reach the village.","How do we get across the river?","Over the bridge","By train","By boat"],["The bridge is closed, so we take a boat.","Why do we need the boat?","We can't use the bridge","We lost our tickets","The village is closed"]],
+    ["bus stop","ponto de ônibus",["Mila waits at the bus stop with her school bag.","What is Mila waiting for?","A bus","A plane","A boat"],["The bus stop is outside the clinic today.","Where should passengers wait?","Outside the clinic","Inside the school","Behind the bank"]],
+    ["breakfast","café da manhã",["My breakfast is yogurt and a pear. Lunch is rice and beans.","What do I eat in the morning?","Yogurt and a pear","Rice and beans","An egg and toast"],["We have breakfast at home before we catch the train.","What happens first?","We eat at home","We catch the train","We arrive at work"]],
+    ["lunch","almoço",["I pack a sandwich for lunch and an apple for later.","What will I eat at lunchtime?","A sandwich","An apple","Soup"],["Lunch is at noon. Please come ten minutes early.","When should you arrive for the meal?","Before noon","At noon","After noon"]],
+    ["on foot","a pé",["The bus is late, so we go to class on foot.","How do we get to class?","We walk","We drive","We take the bus"],["Jo comes on foot. Ben rides a bike.","Who walks here?","Jo","Ben","Both of them"]],
+    ["behind","atrás de",["The garden is behind the house. The shop is in front.","What is at the back of the house?","The garden","The shop","The street"],["My bag is behind the chair, not on the seat.","Where should you look for my bag?","At the back of the chair","On the seat","Under the table"]],
+    ["next to","ao lado de",["Sit next to Sara. There is an empty chair by her desk.","Where should you sit?","Beside Sara","Behind the door","Across the room"],["The bakery is next to the hotel. The bank is across the road.","Which building is beside the hotel?","The bakery","The bank","The school"]],
+    ["first name","primeiro nome",["My full name is Ana Lima. I write my first name on my cup.","What is on my cup?","Ana","Lima","Ana Lima"],["The teacher asks for Luis Costa's first name only.","How should he answer?","Luis","Costa","Luis Costa"]],
+    ["last name","sobrenome",["Rita Melo signs the form. The last name goes in the second box.","What goes in the second box?","Melo","Rita","Rita Melo"],["Leo and Ana Silva share a last name.","Which part of their names is the same?","Silva","Leo","Ana"]],
+    ["sister","irmã",["Eva is my sister. Her son is five.","Who is the boy's mother?","My sister","My aunt","My cousin"],["My sister and I visit our mother together.","Who comes with me?","My mother's daughter","My mother's sister","My mother's friend"]],
+    ["umbrella","guarda-chuva",["Take my umbrella. It's raining outside.","What will help you stay dry?","The umbrella","A map","A wallet"],["My umbrella is by the door. My keys are on the table.","What should I pick up for the rain?","The item by the door","The item on the table","Both keys"]],
+    ["wallet","carteira",["I keep the bus money in my wallet.","What should I open to pay?","My wallet","My notebook","My lunch box"],["I found a wallet with three coins inside.","What did I find inside the wallet?","Money","Tickets","Keys"]],
+    ["often","com frequência",["I often cycle to work, about four days a week.","How common is the bike ride for me?","It happens many times","It never happens","It happens once a year"],["Rosa often calls on Sundays, but last Sunday she was busy.","Does Rosa call every single Sunday?","No, but she calls many Sundays","Yes, every Sunday","No, she never calls"]],
+    ["shift","turno",["My shift starts at eight and ends at four.","When do I finish work?","At four","At eight","At noon"],["Ben works the night shift. Rosa works in the morning.","Who works after dark?","Ben","Rosa","Both of them"]],
+    ["wait","esperar",["Wait here while I buy the tickets.","What should you do?","Stay here","Buy two tickets","Go inside now"],["We wait for Mia before we start the game.","When does the game start?","After Mia arrives","Before Mia arrives","While Mia is at home"]],
+    ["yesterday","ontem",["Today is Friday. I washed my bike yesterday.","When did I wash it?","On Thursday","On Friday","On Saturday"],["I cooked yesterday. Today my brother is cooking.","Who cooked the day before today?","I did","My brother did","We both did"]],
+    ["suitcase","mala",["My suitcase is full of clothes for the trip.","Where are my travel clothes?","In my suitcase","On the bed","In the closet"],["I leave my suitcase at the hotel and take a small bag to the beach.","What stays at the hotel?","My suitcase","My small bag","My towel for the beach"]],
+    ["guest","convidado",["Each guest brings a card to my birthday party.","Who brings the cards?","The people I invited","Only the host","The neighbors who stayed home"],["I am a guest at Kim's wedding.","Why am I there?","Kim invited me","I work at the hotel","I am getting married"]],
+    ["watch","relógio de pulso",["My watch is on my wrist. It says nine.","How do I know the time?","I look at my wrist","I call my friend","I check the wall"],["Tom lends me his watch so I can catch the train on time.","What can I check with it?","The time","The platform number","The ticket price"]],
+    ["watch","assistir",["We watch a film after dinner.","What do we do after dinner?","See a film","Make a film","Read a book"],["I watch the game at home. My sister plays on the team.","Who is a spectator?","I am","My sister is","We both are"]],
+    ["point out","indicar, mostrar qual é",["Please point out the bus stop on this map.","What am I asking you to do?","Show me its location","Drive the bus","Buy the map"],["I point out the red door to a visitor.","What does the visitor learn?","Which door I mean","Who painted the door","How much the door costs"]]
+];
+
+function practiceSense(term,pt){return normalizeTerm(term)+'|'+normalizeTerm(pt);}
+const practiceSenses=new Map(encounterPracticeCatalog.map(row=>[practiceSense(row[0],row[1]),row]));
+function nextPracticeDate(date,days){
+    const next=new Date(date);
+    next.setDate(next.getDate()+days);
+    return next.toLocaleDateString('sv-SE');
+}
+function encounterPractice(){
+    return get('encounterPractice',{history:{},round:null});
+}
+function consultedExamples(state){
+    const candidates=[];
+    for(const entry of encounters()){
+        const key=practiceSense(entry.term,entry.pt||''),row=practiceSenses.get(key);
+        if(!row)continue;
+        const previous=state.history[key];
+        let due=nextPracticeDate(entry.date,1);
+        if(previous&&!(entry.date>previous.at&&due<previous.due))due=previous.due;
+        if(due>day())continue;
+        const examples=[0,1].filter(i=>!normalizeTerm(entry.context||'').includes(normalizeTerm(row[i+2][0])));
+        if(!examples.length)continue;
+        const example=examples.find(i=>i!==previous?.example)??examples[0];
+        candidates.push({key,example,due});
+    }
+    return candidates.sort((a,b)=>a.due.localeCompare(b.due)).slice(0,3);
+}
+function contextTile(){
+    const state=encounterPractice(),n=state.round?state.round.items.length:consultedExamples(state).length;
+    if(!n)return '';
+    return tile(state.round?'Continuar rodada':'Praticar '+n+(n===1?' palavra consultada':' palavras consultadas'),'Palavras que você encontrou, agora em outras frases','context:start','cards');
+}
+function contextPage(){
+    const round=encounterPractice().round;
+    if(!round)return activitiesPage();
+    const item=round.items[round.index];
+    if(!item)return '<h1>Rodada concluída</h1><section class="card"><p>'+round.items.filter(x=>x.choice===0&&!x.help).length+' de '+round.items.length+' sem ajuda.</p>'+btn('Voltar às atividades','context:finish')+'</section>';
+    const row=practiceSenses.get(item.key),[sentence,ask,...choices]=row[2+item.example];
+    const answered=item.choice!==undefined;
+    const options=item.order.map(i=>'<button class="context-choice" data-act="context:answer:'+round.index+':'+i+'" '+(answered?'disabled':'')+'>'+escapeText(choices[i])+'</button>').join('');
+    return btn('← Atividades','activities','link')+'<h1>Palavras em contexto</h1><section class="card context-practice"><small>Palavra '+(round.index+1)+' de '+round.items.length+'</small><h2 lang="en">'+escapeText(sentence)+'</h2><p lang="en">'+escapeText(ask)+'</p><div lang="en">'+options+'</div>'+
+        (answered?'<p role="status">'+(item.choice===0?'Você acertou.':'Resposta correta: '+escapeText(choices[0])+'.')+'</p><p>'+escapeText(row[0])+' · '+escapeText(row[1])+'</p>'+btn(round.index+1===round.items.length?'Concluir rodada':'Próxima palavra','context:next:'+round.index):
+        item.help?'<p>'+escapeText(row[0])+' · '+escapeText(row[1])+'</p>':btn('Ver significado','context:help','link'))+'</section>';
+}
+function contextAction(action){
+    const [,verb,index,answer]=action.split(':'),state=encounterPractice();
+    let round=state.round;
+    if(verb==='start'&&page==='activities'){
+        if(!round){
+            const items=consultedExamples(state).map(({key,example})=>({key,example,order:shuffled([0,1,2])}));
+            if(!items.length){render();return;}
+            round=state.round={items,index:0};
+        }else{
+            const saved=new Set(encounters().map(e=>practiceSense(e.term,e.pt||'')));
+            round.items=round.items.filter((item,i)=>i<round.index||item.choice!==undefined||saved.has(item.key));
+        }
+        page='contextPractice';
+    }else if(page==='contextPractice'&&round){
+        const item=round.items[round.index];
+        if(verb==='finish'&&!item){state.round=null;page='activities';}
+        else if(!item)return;
+        else if(verb==='help'&&item.choice===undefined)item.help=true;
+        else if(verb==='answer'&&String(round.index)===index&&['0','1','2'].includes(answer)&&item.choice===undefined){
+            item.choice=Number(answer);
+            const old=state.history[item.key],at=Date.now();
+            const streak=item.choice===0&&!item.help?(old?.streak||0)+1:0;
+            state.history[item.key]={example:item.example,at,streak,due:nextPracticeDate(at,[1,3,7,14][Math.min(streak,3)])};
+        }else if(verb==='next'&&item.choice!==undefined&&String(round.index)===index)round.index++;
+        else return;
+    }else return;
+    put('encounterPractice',state);render();
 }
 function encountersHTML(){
     const rows=encounters(),known=rows.filter(r=>r.pt),pending=rows.length-known.length;
@@ -115,7 +216,7 @@ function encountersHTML(){
     const list=encFilter==='learned'?learned:rows;
     html+='<section class="card">'+list.map((r,i)=>encFilter==='pending'&&r.pt?'':'<button class="enc-row" data-act="'+(encFilter==='learned'?'encRestore':'encItem')+i+'"><strong>'+escapeText(r.term)+'</strong><small>'+escapeText(r.pt||'Para pesquisar')+(r.unit?' · Unidade '+r.unit:'')+(encFilter==='learned'?' · Voltar à revisão':'')+'</small></button>').join('');
     if(!list.length || (encFilter==='pending' && !pending))html+='<p>'+(encFilter==='all'?'Segure uma palavra em inglês durante a prática para começar.':encFilter==='pending'?'Todas as consultas têm significado.':'Os termos marcados como aprendidos aparecerão aqui.')+'</p>';
-    return html+'</section>'+btn('Copiar últimos 7 dias','encCopy','secondary')+'<p id="encStatus" role="status"></p><details><summary>Opções de lembrete</summary><label><input type="checkbox" id="wordReminder" '+(get('wordReminder',false)?'checked':'')+'> Lembrar na segunda se houver palavras novas</label></details>';
+    return html+'</section>'+btn('Copiar últimos 7 dias','encCopy','secondary')+'<p id="encStatus" role="status"></p><details><summary>Opções de lembrete</summary><label><input type="checkbox" id="wordReminder" '+(get('wordReminder',false)?'checked':'')+'> Lembrar semanalmente se houver palavras novas</label></details>';
 }
 function handleEncounter(action){
     const rows=encounters(),entry=rows.find(r=>r.term===reviewingTerm);
@@ -243,7 +344,7 @@ function installLookup(root){
             swipeOrigin=null;blockClick=true;
             range.setStart(node,entry.start);range.setEnd(node,entry.end);
             const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
-            const rows=encounters();
+            const rows=encounters(),wasLearned=archive().find(r=>r.term===entry.term);
             const before=entry.context.slice(0,entry.start);
             const boundary=before.match(/[.!?]\s+[^.!?]*$/);
             const from=boundary?boundary.index+boundary[0].match(/^[.!?]\s+/)[0].length:0;
@@ -265,12 +366,13 @@ function installLookup(root){
                 active.usedTranslation=true;put(slot,active);
             }
             panel=document.createElement('aside');panel.className='lookup-panel';panel.setAttribute('role','dialog');
-            panel.innerHTML=dual?'<b>'+escapeText(word.term)+'</b><p>'+escapeText(word.pt||'Para pesquisar')+'</p><small>Nesta frase</small><p><b>'+escapeText(entry.term)+'</b> · '+escapeText(entry.pt)+'</p><button data-lookup="word">Salvar “'+escapeText(word.term)+'”</button> <button data-lookup="phrase">Salvar “'+escapeText(entry.term)+'”</button> <button data-lookup="close">Fechar</button>':'<b>'+escapeText(entry.term)+'</b><p>'+escapeText(saved.pt||'Para pesquisar')+'</p><small>Salva em Palavras que consultei</small><div><button data-lookup="undo">Desfazer</button> <button data-lookup="close">Fechar</button></div>';
-            panel.insertAdjacentHTML('beforeend','<small>Arraste as alças para ajustar o trecho.</small>');root.appendChild(panel);
+            panel.innerHTML=dual?'<b>'+escapeText(word.term)+'</b><p>'+escapeText(word.pt||'Para pesquisar')+'</p><small>Nesta frase</small><p><b>'+escapeText(entry.term)+'</b> · '+escapeText(entry.pt)+'</p><button data-lookup="word">Salvar “'+escapeText(word.term)+'”</button> <button data-lookup="phrase">Salvar “'+escapeText(entry.term)+'”</button> <button data-lookup="close">Continuar exercício</button>':'<b>'+escapeText(entry.term)+'</b><p>'+escapeText(saved.pt||'Para pesquisar')+'</p><small>Salva em Palavras que consultei</small><div><button data-lookup="close">Continuar exercício</button> <button class="secondary" data-lookup="undo">Desfazer salvamento</button></div>';
+            panel.insertAdjacentHTML('afterbegin','<small>Consulta na leitura</small>');panel.insertAdjacentHTML('beforeend','<small>Arraste as alças para ajustar o trecho.</small>');root.appendChild(panel);
             const restore=()=>{
                 const previous=rows.find(r=>r.term===entry.term);
                 const others=encounters().filter(r=>r.term!==entry.term);
                 saveEncounters(previous?[previous,...others]:others);
+                if(wasLearned&&!archive().some(r=>r.term===entry.term))put('learnedEncounters',[wasLearned,...archive()]);
             };
             let adjusted=null;
             disposeHandles=lookupHandles(root,area,range,newSelection=>{
@@ -280,19 +382,18 @@ function installLookup(root){
                 if(adjusted.pt&&!active.result&&(q.word||area.matches('.pieces button')||normalizeTerm(adjusted.term)===normalizeTerm(q.answer))){
                     active.usedTranslation=true;put(slot,active);
                 }
-                panel.innerHTML='<b>'+escapeText(adjusted.term)+'</b><p>'+escapeText(adjusted.pt||'Para pesquisar')+'</p><button data-lookup="selection">Salvar seleção</button> <button data-lookup="close">Fechar</button>';
+                panel.innerHTML='<b>'+escapeText(adjusted.term)+'</b><p>'+escapeText(adjusted.pt||'Para pesquisar')+'</p><button data-lookup="selection">Salvar seleção</button> <button data-lookup="close">Continuar exercício</button>';
             });
             panel.onclick=event=>{
                 const choice=event.target.closest('[data-lookup]');if(!choice)return;
                 if(choice.dataset.lookup==='selection'&&adjusted)save(adjusted);
                 if(choice.dataset.lookup==='word')save(word);
                 if(choice.dataset.lookup==='phrase')save(saved);
-                if(choice.dataset.lookup==='undo'){
-                    const previous=rows.find(r=>r.term===entry.term);
-                    const others=encounters().filter(r=>r.term!==entry.term);
-                    saveEncounters(previous?[previous,...others]:others);
-                }
+                if(choice.dataset.lookup==='undo')restore();
+                const term=({word:word.term,phrase:saved.term,selection:adjusted?.term,close:!adjusted&&!dual?saved.term:null})[choice.dataset.lookup];
                 close();
+                root.querySelector('.lookup-receipt')?.remove();
+                if(term){const note=document.createElement('p');note.className='lookup-receipt';note.setAttribute('role','status');note.textContent='✓ Palavra salva · '+term;root.querySelector('.response .measure')?.prepend(note);}
             };
         },500);
     });

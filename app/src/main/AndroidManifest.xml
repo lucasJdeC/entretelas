@@ -6,11 +6,13 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
-    <application android:label="EntreTelas" android:icon="@drawable/launcher_book" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="false">
+    <application android:label="EntreTelas" android:icon="@drawable/book_original" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="false">
         <activity android:name=".Main$PhraseEntry" android:exported="false" android:windowSoftInputMode="adjustResize"/>
         <activity android:name=".Main" android:windowSoftInputMode="adjustResize" android:exported="true">
-            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-        </activity>
+            </activity>
+        <activity-alias android:name=".OriginalIcon" android:targetActivity=".Main" android:icon="@drawable/book_original" android:exported="true" android:enabled="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+        <activity-alias android:name=".DecemberIcon" android:targetActivity=".Main" android:icon="@drawable/book_december" android:exported="true" android:enabled="false"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+        <receiver android:name=".SeasonalIcon" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/></intent-filter></receiver>
         <activity android:name=".Reading" android:exported="false"/>
         <activity android:name=".Challenge" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="br.com.entretelas.ingles.challenge" android:launchMode="singleTask"/>
 
@@ -27,8 +29,8 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/study_widget_info"/>
         </receiver>
-        <receiver android:name=".ReadingReminder" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/></intent-filter></receiver>
-        <receiver android:name=".VocabularyReminder" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/></intent-filter></receiver>
+        <receiver android:name=".ReminderCenter" android:exported="false"><intent-filter><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/></intent-filter></receiver>
+        <receiver android:name=".VocabularyReminder" android:exported="false"/><receiver android:name=".ReadingReminder" android:exported="false"/>
         <service android:name=".Monitor" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled offline English practice after device unlock, with visible pause control"/>
         </service>

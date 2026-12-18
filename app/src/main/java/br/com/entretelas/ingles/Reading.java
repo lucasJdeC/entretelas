@@ -26,6 +26,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.text.DateFormat;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Arrays;
@@ -82,14 +83,14 @@ public final class Reading extends Activity {
         LocalDate today=LocalDate.now();
         if(today.toEpochDay()<prefs(c).getLong("later",0))return false;
         File[] files=takes(c);
-        return files.length>0 && !today.isBefore(Instant.ofEpochMilli(timestamp(files[0])).atZone(ZoneId.systemDefault()).toLocalDate().plusDays(14));
+        return files.length>0 && !today.isBefore(Instant.ofEpochMilli(timestamp(files[0])).atZone(ZoneId.systemDefault()).toLocalDate().plusDays(ReminderCenter.period(c,1)));
     }
     static long reminderAt(Context c){
         File[] saved=takes(c);
         if(saved.length==0 || !prefs(c).getBoolean("reminders",false))return 0;
         ZoneId zone=ZoneId.systemDefault();
-        long day=Instant.ofEpochMilli(timestamp(saved[0])).atZone(zone).toLocalDate().plusDays(14).toEpochDay();
-        return LocalDate.ofEpochDay(Math.max(day,prefs(c).getLong("later",0))).atTime(10,0).atZone(zone).toInstant().toEpochMilli();
+        long day=Instant.ofEpochMilli(timestamp(saved[0])).atZone(zone).toLocalDate().plusDays(ReminderCenter.period(c,1)).toEpochDay();
+        return LocalDate.ofEpochDay(Math.max(day,prefs(c).getLong("later",0))).atTime(LocalTime.ofSecondOfDay(ReminderCenter.minute(c,1)*60)).atZone(zone).toInstant().toEpochMilli();
     }
     static void later(Context c){prefs(c).edit().putLong("later",LocalDate.now().plusDays(1).toEpochDay()).apply();ReadingReminder.schedule(c);}
     private static File clip(File dir){return new File(dir,"voice.m4a");}
@@ -164,7 +165,7 @@ public final class Reading extends Activity {
             button("Descartar tentativa",()->{stopPlayer();discardDraft();message="Tentativa descartada.";render();},false);
         }
         CheckBox reminder=new CheckBox(this);
-        reminder.setText("Notificar para reler após 14 dias");reminder.setTextColor(ink);
+        reminder.setText("Notificar para reler após "+ReminderCenter.period(this,1)+" dias");reminder.setTextColor(ink);
         reminder.setChecked(prefs(this).getBoolean("reminders",false));
         reminder.setOnCheckedChangeListener((v,on)->{
             prefs(this).edit().putBoolean("reminders",on).apply();

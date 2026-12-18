@@ -21,6 +21,7 @@ public class Main extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         if(challenge() && !Monitor.running){finish();return;}
+        if(!challenge())SeasonalIcon.sync(this);
         Monitor.channels(this);
         Window w=getWindow();
         w.setStatusBarColor(0xfff7f6ef);w.setNavigationBarColor(0xfff7f6ef);
@@ -46,7 +47,7 @@ public class Main extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
                 Uri u=r.getUrl();String path=u.getPath();
-                if("https".equals(u.getScheme()) && "appassets.androidplatform.net".equals(u.getHost()) && path!=null && path.matches("/(index\\.html|style\\.css|(crest|animal)_(lion|snake|eagle|badger)\\.png|(aurora|roost)\\.jpg|hippo_(stand|bow|fly)\\.png|space_(room|cafe|garden|loft|cabin|modern_sand|modern_sage|modern_blue)\\.jpg|interior\\.js|space_(mug|bed|bone|pillow|flowers|reading|board|pastry|chalk)\\.svg|wardrobe_(scarf|collar|knit|santa|mage|crown|medal|none|pillow)\\.png|space_(lamp|sign|plant|dog|dog_paw|dog_sleep|piece[0-9]{1,2}|scarf|collar|knit|santa|mage|crown|left|right|back|ball|tilt|nap|yawn|dog_play|desk_oak|desk_studio)\\.png|space\\.js|winter_castle\\.png|(shields|house)_(lion|snake|eagle|badger)\\.svg|(winter|castle)\\.svg|backup\\.js|learning\\.js|app\\.js|deck\\.js|engine\\.js|rewards\\.js|workbook\\.js|study\\.js)")){
+                if("https".equals(u.getScheme()) && "appassets.androidplatform.net".equals(u.getHost()) && path!=null && path.matches("/(index\\.html|style\\.css|book_(original|december)\\.png|(crest|animal)_(lion|snake|eagle|badger)\\.png|lake\\.js|lake_rig\\.png|(tower_(scene|postal)|lake_(approach|dock|landed))\\.jpg|(aurora|roost)\\.jpg|hippo_(stand|bow|fly)\\.png|(space|thumb)_(room|cafe|garden|loft|cabin|modern_sand|modern_sage|modern_blue)\\.jpg|interior\\.js|space_(mug|bed|bone|pillow|flowers|reading|board|pastry|chalk)\\.svg|wardrobe_(scarf|collar|knit|santa|mage|crown|medal|none|pillow)\\.png|space_(lamp|sign|plant|dog|dog_paw|dog_sleep|piece[0-9]{1,2}|scarf|collar|knit|santa|mage|crown|left|right|back|ball|tilt|nap|yawn|dog_play|desk_oak|desk_studio)\\.png|space\\.js|winter_castle\\.png|(shields|house)_(lion|snake|eagle|badger)\\.svg|(winter|castle)\\.svg|backup\\.js|learning\\.js|app\\.js|deck\\.js|engine\\.js|rewards\\.js|workbook\\.js|study\\.js)")){
                     try{return new WebResourceResponse(path.endsWith(".jpg")?"image/jpeg":path.endsWith(".png")?"image/png":path.endsWith(".svg")?"image/svg+xml":path.endsWith(".js")?"text/javascript":path.endsWith(".css")?"text/css":"text/html","UTF-8",web.getContext().getAssets().open(path.substring(1)));}catch(IOException ignored){}
                 }
                 return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));
@@ -61,6 +62,7 @@ public class Main extends Activity {
     }
     private void note(String msg){Toast.makeText(this,msg,Toast.LENGTH_LONG).show();}
     public class Device {
+        @JavascriptInterface public void leaveWidget(){if(Main.this instanceof PhraseEntry)runOnUiThread(()->{startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME));finish();});}
         @JavascriptInterface public void applySystemTheme(boolean dark){runOnUiThread(()->{
             if(isFinishing() || isDestroyed())return;
             int paper=dark?0xff192022:0xfff6f5ee;
@@ -78,6 +80,13 @@ public class Main extends Activity {
             startActivity(Reading.intent(Main.this,dark,color));
             if(challenge())finish();
         });}
+        @JavascriptInterface public String reminderOptions(){return ReminderCenter.options(Main.this);}
+        @JavascriptInterface public String reminderTarget(){return ReminderCenter.destination(getIntent());}
+        @JavascriptInterface public void setReminder(String key,int value){ReminderCenter.change(Main.this,key,value);}
+        @JavascriptInterface public void notificationSettings(){runOnUiThread(()->startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName())));}
+        @JavascriptInterface public void reminderSnapshot(long due,String fed,String studied,long cafe,long garden,long cabin){
+            ReminderCenter.snapshot(Main.this,due,fed,studied,cafe,garden,cabin);
+        }
         @JavascriptInterface public boolean openVocabularyList(){return VocabularyReminder.OPEN.equals(getIntent().getAction());}
         @JavascriptInterface public void syncVocabularyReminder(boolean enabled,long latest){VocabularyReminder.update(Main.this,enabled,latest);}
         @JavascriptInterface public void requestVocabularyNotifications(){runOnUiThread(()->{
@@ -168,7 +177,7 @@ public class Main extends Activity {
     }
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
         super.onRequestPermissionsResult(code,permissions,results);
-        if(code==21){if(results.length==0 || results[0]!=PackageManager.PERMISSION_GRANTED)note("Permita notificações nos ajustes do Android para receber o resumo.");return;}
+        if(code==21){web.evaluateJavascript("if(page==='reminders')render()",null);if(results.length==0 || results[0]!=PackageManager.PERMISSION_GRANTED)note("Permita notificações nos ajustes do Android para receber os lembretes.");return;}
         if(code==4 && results.length>0 && results[0]==PackageManager.PERMISSION_GRANTED)new Device().activate();
         else note("O modo precisa das notificações. A prática livre continua disponível.");
     }

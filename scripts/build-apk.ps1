@@ -16,7 +16,7 @@ function Run([string]$exe, [string[]]$arguments) {
     if ($LASTEXITCODE -ne 0) { throw "Build failed at $exe (exit $LASTEXITCODE)" }
 }
 $assets="$src/assets"
-$version='V1.15'
+$version='V2.0.1'
 if($DeveloperTools){
     $version+='-teste'
     $assets="$out/assets-test"
@@ -24,7 +24,7 @@ if($DeveloperTools){
     Copy-Item "$src/assets/*" -Destination $assets -Force
     Add-Content "$assets/space.js" -Value (Get-Content -Raw 'scripts/space-lab.js')
 }
-$manifest = (Get-Content -Raw "$src/AndroidManifest.xml").Replace('<manifest ', ('<manifest package="br.com.entretelas.ingles" android:versionCode="50" android:versionName="{0}" ' -f $version))
+$manifest = (Get-Content -Raw "$src/AndroidManifest.xml").Replace('<manifest ', ('<manifest package="br.com.entretelas.ingles" android:versionCode="58" android:versionName="{0}" ' -f $version))
 [IO.File]::WriteAllText((Join-Path (Resolve-Path $out) 'AndroidManifest.xml'),$manifest)
 Run "$tools/aapt2.exe" @('compile','--dir',"$src/res",'-o',"$out/res.zip")
 Run "$tools/aapt2.exe" @('link','-I',$platform,'--manifest',"$out/AndroidManifest.xml",'-A',$assets,'--java',"$out/gen",'--min-sdk-version','29','--target-sdk-version','35','-o',"$out/base.apk","$out/res.zip")
@@ -37,7 +37,7 @@ Run "$tools/zipalign.exe" @('-f','4',"$out/base.apk","$out/aligned.apk")
 if (!(Test-Path "$keyDir/debug.jks")) {
     Run "$jdk/bin/keytool.exe" @('-genkeypair','-keystore',"$keyDir/debug.jks",'-storepass','android','-keypass','android','-alias','androiddebugkey','-keyalg','RSA','-keysize','2048','-validity','10000','-dname','CN=EntreTelas Local Debug')
 }
-$apk=if($DeveloperTools){'app/build/outputs/apk/debug/EntreTelas-V1.15-teste.apk'}else{'app/build/outputs/apk/debug/EntreTelas.apk'}
+$apk=if($DeveloperTools){'app/build/outputs/apk/debug/EntreTelas-V2.0.1-teste.apk'}else{'app/build/outputs/apk/debug/EntreTelas.apk'}
 Run "$jdk/bin/java.exe" @('-jar',"$tools/lib/apksigner.jar",'sign','--ks',"$keyDir/debug.jks",'--ks-pass','pass:android','--out',$apk,"$out/aligned.apk")
 Run "$jdk/bin/java.exe" @('-jar',"$tools/lib/apksigner.jar",'verify','--verbose',$apk)
 Write-Output (Resolve-Path $apk).Path

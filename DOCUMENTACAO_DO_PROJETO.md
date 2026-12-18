@@ -336,3 +336,42 @@ Aurora de Inverno custa 1.500 pontos. A partir da V1.13.1, o resgate abre Aparê
 - **V1.13.2 — Espaço.** O ambiente reúne o prazo e a renovação, com Decorar e Explorar em inglês em uma grade adaptável. O refúgio fica em Companheiro. A carteira de simulação tem acesso aos créditos no topo.
 - **V1.14 — Workbook.** Cada unidade recebeu quatro palavras e quatro frases inéditas com tradução nos dois sentidos e preenchimento de lacuna. São 192 atividades adicionais, 1.668 no total. O histórico recente considera 12 conceitos com uma unidade e 20 com várias. Quando o filtro tem poucos candidatos, o mais antigo volta a ficar disponível. Os identificadores das atividades anteriores foram preservados.
 - **V1.15 — Identidade e navegação.** O livro aberto incorpora a ponta de um balão de conversa. O aplicativo usa uma variante monocromática nas notificações e mantém os brasões das casas nos temas. O botão Voltar no treino acompanha a origem, e o refúgio retorna à aba Companheiro. O teste visual cobre Quarto e Jardim em 320 e 360 pixels de largura com fonte ampliada. A avaliação com pessoas usando o Samsung permanece como etapa de feedback.
+
+### V1.15.1 — Marca sazonal e percursos aprovados
+
+Desde a V2.0.1, o livro usa gorro de 1º de dezembro a 15 de janeiro, inclusive. A arte original volta em 16 de janeiro. O Android alterna os atalhos de inicialização conforme a data local, com agendamento inexato para a próxima mudança e conferência ao abrir, reiniciar ou ajustar o relógio. O monitor de desbloqueio mantém o símbolo monocromático nas notificações.
+
+Após o resgate de decoração, a pessoa pode experimentar a peça, confirmar sua posição ou decidir depois. A peça continua disponível em Minha coleção. Uma consulta por pressão longa mantém as alças de seleção e identifica a palavra salva quando a pessoa continua o exercício. Ao guardar uma frase do widget, a confirmação fica junto da frase e oferece acesso à Biblioteca ou à tela inicial do celular.
+
+### V1.16 — Palavras em contexto
+
+Em Atividades, a rodada opcional usa de uma a três consultas com um sentido disponível e dois exemplos revisados por sentido. A primeira revisão pode aparecer no dia seguinte à consulta. A seleção considera as consultas ativas da Biblioteca, inclusive as anteriores à instalação, e prioriza as revisões há mais tempo disponíveis. Um acerto independente aumenta o intervalo para 3, 7 e depois 14 dias. Erro ou consulta ao significado durante a questão marca revisão para o dia seguinte. Uma nova consulta pode antecipar a revisão. A rodada interrompida fica salva no aparelho. O histórico de intervalos integra a cópia de vocabulário. O desbloqueio continua usando sua própria seleção de desafios.
+
+Próxima pauta para avaliação com o usuário: interações e experiência do hipogrifo. A atividade de escuta curta ficou como ideia futura, sem versão definida.
+
+### V1.17 — Percurso do lago
+
+O hipogrifo dourado retribui a reverência e libera Voar até o lago. Na aproximação, a pessoa segue “Land by the dock.”, com tradução opcional, alvos na paisagem e botões equivalentes. A resposta correta inicia o pouso articulado de sete segundos. Movimento reduzido ou Concluir sem animação permite chegar diretamente. Sair para o refúgio durante a animação cancela a chegada. Cada chegada completa incrementa os voos e a primeira guarda o postal do lago, acessível em Lugares visitados. A data do primeiro postal acompanha a cópia das conquistas. Visitas e voos anteriores são preservados. O treino anterior de três destinos continua em Treinar destinos.
+
+### V1.18 — Torre ao entardecer e galeria
+
+Após a reverência, o refúgio oferece dois destinos. Na Torre, a primeira visita pede a janela iluminada. Os voos concluídos alternam essa instrução com a do sino. A imagem e os botões acionam os mesmos três alvos. A tradução e as tentativas extras são livres. Sair antes de acertar preserva a contagem de voos.
+
+A galeria usa a data original de cada postal na carteira ativa. O Lago mantém o campo da V1.17. A Torre acrescenta a data do primeiro acerto e um contador para alternar as instruções. Ambos acompanham o backup de conquistas.
+
+### V1.19 — Escolher cenário
+
+Em Espaço → Ambiente, Cenários abre um painel com miniaturas locais e a indicação do ambiente atual. Um toque aplica um ambiente adquirido. Os demais preservam o fluxo de prévia e resgate. Voltar ou tocar fora fecha o painel. A abertura dura 140 ms e a saída 85 ms, com aplicação independente da animação. A preferência por movimento reduzido suprime as transições.
+
+### V2.0 — Central de lembretes
+
+Ajustes mantém os quatro botões em grade e abre Lembretes logo abaixo. A central usa as preferências de palavras e de leitura já existentes. As demais opções começam desligadas. O limite diário de 1 a 6 (inicialmente 2) vale para notificações da central segundo o calendário local. Os horários são aproximados. Avisos simultâneos seguem a ordem palavras, leitura, vencimento, revisão, companheiro e inatividade até o limite escolhido.
+
+- Palavras consultadas permite escolher o dia da semana. O padrão é segunda às 10h, quando há consultas novas.
+- Leitura em voz alta usa a última gravação e inicia com intervalo de 14 dias. O convite permite adiar para amanhã.
+- Revisões pendentes considera erros disponíveis para revisão de acordo com as unidades e o vocabulário selecionados.
+- Companheiro considera o Shih Tzu da carteira real e se ele já comeu no dia.
+- Ambientes avisa sobre vencimentos da cafeteria, do jardim e da cabana.
+- Voltar a estudar usa a data da última resposta ou a ativação do lembrete quando ainda não há respostas. Envia um convite por período de inatividade.
+
+ReminderCenter centraliza o agendamento Android. Mantém localmente as preferências, as datas necessárias e o controle de envios. Reinício, instalação de atualização e alterações de horário ou fuso recalculam o alarme. As permissões de notificação dependem do Android. O limite não inclui a notificação de serviço da prática ao desbloquear.
